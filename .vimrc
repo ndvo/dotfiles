@@ -301,7 +301,6 @@ set maxmempattern=5000
 set maxmemtot=2048000
 
 " Desfazer persistente
-set undofile
 set undodir=$HOME/.vim/undo/
 
 silent! helptags ALL  " Carregar arquivos de ajuda de todos os pluging
