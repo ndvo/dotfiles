@@ -1264,4 +1264,40 @@ enddef
 
 set secure
 
+
+function! BackupConfig()
+    " 1. Define and create the backup directory safely
+    let l:backup_dir = expand('~/.vim_backup_midsession')
+    if !isdirectory(l:backup_dir)
+        call mkdir(l:backup_dir, "p")
+    endif
+
+    " 2. Export mappings and custom functions via mkvimrc
+    execute 'mkvimrc! ' . l:backup_dir . '/rc_recovered.vim'
+
+    " 3. Export session options
+    let l:orig_ssopt = &sessionoptions
+    let &sessionoptions = 'options'
+    execute 'mksession! ' . l:backup_dir . '/options_recovered.vim'
+    let &sessionoptions = l:orig_ssopt
+
+    " 4. Explicitly dump all user-defined functions via :function
+    let l:func_output = execute('function')
+    call writefile(split(l:func_output, "\n"), l:backup_dir . '/functions_recovered.vim')
+
+    " 5. Quietly capture 'set all' and 'autocmd' internal lists
+    let l:dumps = {
+    \ 'set_all_recovered.txt': 'set all',
+    \ 'autocmd_recovered.txt': 'autocmd'
+    \ }
+
+    for [l:filename, l:cmd] in items(l:dumps)
+        let l:output = execute(l:cmd)
+        let l:filepath = l:backup_dir . '/' . l:filename
+        call writefile(split(l:output, "\n"), l:filepath)
+    endfor
+
+    echo "Successfully backed up configuration and functions to: " . l:backup_dir
+endfunction
+
 let g:fzf_layout = { 'window': 'botright 20new' }
