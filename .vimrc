@@ -815,11 +815,11 @@ function GhStatusExecute()
 endfunction
 
 function OpenChangedFile()
-  call fzf#run({ 'source': 'git diff --name-only origin/development', 'sink': 'e', 'window': {'width': 0.9, 'height': 0.6}, 'options': '--preview "cat {}"'})
+  call fzf#run({ 'source': 'git diff --name-only origin/development', 'sink': 'e', 'window': 'botright 20new', 'options': '--preview "cat {}"'})
 endfunction
 
 function OpenLocallyChangedFile()
-  call fzf#run({ 'source': 'git diff --name-only $(git merge-base HEAD development)', 'sink': 'e', 'window': {'width': 0.9, 'height': 0.6}, 'options': '--preview "cat {}"'})
+  call fzf#run({ 'source': 'git diff --name-only $(git merge-base HEAD development)', 'sink': 'e', 'window': 'botright 20new', 'options': '--preview "cat {}"'})
 endfunction
 
 function OpenChangedFileByLine()
@@ -845,7 +845,7 @@ endfunction
 function OpenByLine(source)
   call fzf#run({
         \ 'source': a:source,
-        \ 'window': {'width': 0.9, 'height': 0.8},
+        \ 'window': 'botright 20new',
         \ 'options': '--ansi --delimiter : --nth 3.. --preview "echo {} | sed -e \"s/:.*//\" | xargs batcat " ',
         \ 'sink*': function('s:sinkFileLine')
         \ })
@@ -858,7 +858,7 @@ function! ReadTemplate()
   call fzf#run({
         \ 'dir': l:template_dir,
         \ 'sink': 'read',
-        \ 'window': {'width': 0.9, 'height': 0.8},
+        \ 'window': 'botright 20new',
         \ 'options': '--preview "batcat --style=numbers --color=always --line-range :500 {}"',
         \ })
 endfunction
@@ -869,7 +869,7 @@ function CheckoutBranch()
   call fzf#run({
     \ 'source': l:branches,
     \ 'sink': function('<SID>checkout_branch_session'),
-    \ 'window': {'width': 0.9, 'height': 0.8},
+    \ 'window': 'botright 20new',
     \ 'options': [
       \ '--prompt', 'Branch> ',
       \ '--preview', 'echo {} | sed "s/^ *//;s/ *$//" | xargs git log -n 5 --oneline',
@@ -907,7 +907,7 @@ function! CheckoutBranchHistory() abort
   call fzf#run(fzf#wrap('CheckoutBranchHistory', {
     \ 'source': l:branches,
     \ 'sink':   function('s:checkout_branch_session'),
-    \ 'window': {'width': 0.9, 'height': 0.8},
+    \ 'window': 'botright 20new',
     \ 'options': [
       \ '--no-sort',
       \ '--prompt',  'Branch History> ',
@@ -1115,7 +1115,7 @@ function! DiffPreviousVersion()
 endfunction
 
 function! OpenArglist()
- call fzf#run({'source': argv(), 'sink*': 'e', 'window': {'width': 0.9, 'height': 0.6}, 'options': '--preview "batcat {}"'})
+ call fzf#run({'source': argv(), 'sink*': 'e', 'window': 'botright 20new', 'options': '--preview "batcat {}"'})
 endfunction
 
 function! OpenTestFile()
@@ -1263,3 +1263,5 @@ def MemoryUsage(): string
 enddef
 
 set secure
+
+let g:fzf_layout = { 'window': 'botright 20new' }
