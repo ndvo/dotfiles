@@ -638,7 +638,8 @@ function! BufDo(command)
 endfunction
 com! -nargs=+ -complete=command Bufdo call BufDo(<q-args>)
 
-"set number relativenumber
+set number relativenumber
+
 "augroup numbertoggle
 "  autocmd!
 "  autocmd BufEnter,FocusGained,InsertLeave,CmdlineLeave * set relativenumber |redraw
