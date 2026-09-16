@@ -1264,6 +1264,74 @@ enddef
 
 set secure
 
+function! OpenReviewFile()
+    let l:branch = GitBranch()
+    if empty(l:branch) | echoerr "Could not determine branch via GitBranch()" | return | endif
+    
+    let l:files_md = "/home/nelson/subscribe-ndvo/reviews/" . l:branch . "/files.md"
+    if !filereadable(l:files_md) | echoerr "Review file not found at " . l:files_md | return | endif
+
+    execute 'e ' . fnameescape(l:files_md)
+endfunction
+
+autocmd BufReadPost /home/nelson/subscribe-ndvo/reviews/*/files.md nnoremap <buffer> gf :call GdiffFileUnderCursor()<CR>
+
+function! GdiffFileUnderCursor()
+    let l:file_path = expand('<cfile>')
+    execute 'e ' .l:file_path
+
+    execute "vert Gdiff " g:dev
+endfunction
+
+function! AppendPRReviewNote() range
+    " 1. Find file path relative to Git project root
+    let l:git_root = system('git rev-parse --show-toplevel 2>/dev/null')
+    if v:shell_error | echoerr "Not in a git repository" | return | endif
+    let l:git_root = substitute(l:git_root, '\n$', '', '')
+    
+    let l:full_path = expand('%:p')
+    let l:rel_path = substitute(l:full_path, '^' . l:git_root . '/', '', '')
+
+    " 2. Format line numbering context strings with a trailing colon
+    if a:firstline == a:lastline
+        let l:subitem_text = "  - [ ] Line " . a:firstline . ": "
+    else
+        let l:subitem_text = "  - [ ] Lines " . a:firstline . "-" . a:lastline . ": "
+    endif
+
+    " 3. Resolve branch paths natively using GitBranch()
+    let l:branch = GitBranch()
+    if empty(l:branch) | echoerr "Could not determine branch via GitBranch()" | return | endif
+    
+    let l:files_md = "/home/nelson/subscribe-ndvo/reviews/" . l:branch . "/files.md"
+    if !filereadable(l:files_md) | echoerr "Review file not found at " . l:files_md | return | endif
+
+    " 4. Call external Perl utility script
+    let l:script_path = '/path/to/add_review_note.pl' " <-- UPDATE THIS TO YOUR ACTUAL SCRIPT PATH
+    
+    let l:cmd = printf('%s %s %s %s', 
+          \ shellescape(l:script_path), 
+          \ shellescape(l:files_md), 
+          \ shellescape(l:rel_path), 
+          \ shellescape(l:subitem_text))
+          
+    let l:target_line = substitute(system(l:cmd), '\n$', '', '')
+
+    " 5. Split screen, jump, and enter Insert mode
+    if l:target_line =~ '^\d\+$'
+        " Open files.md in a vertical split window
+        execute 'vsplit ' . fnameescape(l:files_md)
+        " Jump directly to the generated line number
+        execute l:target_line
+        " Drop right into Insert Mode at the very end of the line
+        startinsert!
+    else
+        " If Perl script threw an error string instead of a line number, report it
+        echoerr l:target_line
+    endif
+endfunction
+
+nnoremap <Leader>orev :call OpenReviewFile()
 
 function! BackupConfig()
     " 1. Define and create the backup directory safely
