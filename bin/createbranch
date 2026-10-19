@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# Creates a new branch from 'development' branch
+
+# please, note that .git/hooks/post-checkout will also run
+branch_name="$*"
+today=$(date +%y%m%d)
+
+final_branch_name="no-$today-$branch_name"
+
+mkdir -p "$HOME/subscribe-ndvo/sketches/$final_branch_name"
+touch "$HOME/subscribe-ndvo/sketches/$final_branch_name/main.md"
+
+# Create a new branch from development
+git branch "$final_branch_name" development
+
+git checkout "$final_branch_name"
