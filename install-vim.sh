@@ -9,24 +9,28 @@ sudo apt install libx11-dev libxtst-dev libxt-dev libsm-dev libxpm-dev libncurse
 # https://medium.com/@paulodiovani/installing-vim-8-plugins-with-the-native-pack-system-39b71c351fea
 cd apps
 git clone http://github.com/vim/vim.git
+
 cd vim/src
+
+PY3_CFG_DIR="$(python3-config --configdir)"                                                                                                              
+
 ./configure \
             --with-features=huge \
             --prefix='/usr/local' \
-            --enable-gui=auto \
+            --enable-gui=no \
+            --with-x \
             --enable-cscope \
             --enable-fail-if-missing \
             --enable-largefile \
             --enable-multibyte \
-            \
             --enable-perlinterp=dynamic \
             --enable-python3interp=dynamic \
-            --with-python3-config-dir='/usr/lib/python3.7/config-3.7m-x86_64-linux-gnu' \
+            --with-python3-config-dir="$PY3_CFG_DIR"\
             --enable-rubyinterp=dynamic \
             --with-ruby-command=$(which ruby) \
             --with-luajit \
-            --with-x \
             \
             --with-compiledby="stackoverflow.com/questions/3373914" 
-make
-make install
+
+make -j"$(nproc)"                                                                                                                                        
+sudo make install
