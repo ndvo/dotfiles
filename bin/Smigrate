@@ -1,10 +1,11 @@
 #!/bin/bash
 
+success_message="Task completed. You can close this window now."
+
 if [ ! -t 0 ]; then
-  xterm -hold -e "cd ~/subscribe/dev/saf/ ; make migrate && make migrate_data"
+  xterm -hold -e "cd ~/subscribe/dev/saf/ ; make migrate && make migrate_data" ; echo $success_message
 else
   cd ~/subscribe/dev/saf/
   make migrate && make migrate_data
+  echo $success_message
 fi
-
-echo "Task completed. You can close this window now."
