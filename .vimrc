@@ -1274,7 +1274,12 @@ function! OpenReviewFile()
     execute 'e ' . fnameescape(l:files_md)
 endfunction
 
-autocmd BufReadPost /home/nelson/subscribe-ndvo/reviews/*/files.md nnoremap <buffer> gf :call GdiffFileUnderCursor()<CR>
+augroup ReviewFiles
+  autocmd!
+  autocmd BufReadPost /home/nelson/subscribe-ndvo/reviews/*/files.md nnoremap <buffer> gf :call GdiffFileUnderCursor()<CR>
+  autocmd BufReadPost /home/nelson/subscribe-ndvo/reviews/*/files.md nnoremap <buffer> <leader><cr> ^f[lrxjfs
+  autocmd BufReadPost /home/nelson/subscribe-ndvo/reviews/*/files.md if line("'\"") > 1 && line("'\"") <= line("$") && &ft !~# 'commit' | exe "normal! g`\"" | endif
+augroup END
 
 function! GdiffFileUnderCursor()
     let l:file_path = expand('<cfile>')
@@ -1307,7 +1312,7 @@ function! AppendPRReviewNote() range
     if !filereadable(l:files_md) | echoerr "Review file not found at " . l:files_md | return | endif
 
     " 4. Call external Perl utility script
-    let l:script_path = '/path/to/add_review_note.pl' " <-- UPDATE THIS TO YOUR ACTUAL SCRIPT PATH
+    let l:script_path = 'review_note'
     
     let l:cmd = printf('%s %s %s %s', 
           \ shellescape(l:script_path), 
@@ -1331,7 +1336,9 @@ function! AppendPRReviewNote() range
     endif
 endfunction
 
-nnoremap <Leader>orev :call OpenReviewFile()
+nnoremap <Leader>orev :call OpenReviewFile()<cr>
+nnoremap <Leader>rnote :call AppendPRReviewNote()<CR>
+vnoremap <Leader>rnote :<C-u>'<,'>call AppendPRReviewNote()<CR>
 
 function! BackupConfig()
     " 1. Define and create the backup directory safely
