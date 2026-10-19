@@ -132,6 +132,12 @@ package arcticicestudio/nord-vim &
 wait
 ) &
 (
+set_group ai
+package github/copilot.vim &
+package DanBradbury/copilot-chat.vim &
+wait
+) &
+(
 set_group framework
 package tpope/vim-rails &
 package vim-ruby/vim-ruby &
