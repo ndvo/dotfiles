@@ -339,7 +339,7 @@ augroup END
 
 " Pesquisar ----------
 nnoremap <leader>rt :call ReadTemplate()<cr>
-nnoremap <leader>rg :Rg -F -g '!tags' <cword> 
+nnoremap <leader>rg :Rg -F -g '!tags' <C-R>=expand('<cword>')<CR> 
 nnoremap <leader>RG :Rg -g '!tags' 
 nnoremap <leader>rgjs :Rg -g '!tags' -g '*.{jsx,js,ts,tsx}' 
 nnoremap <leader>rgrb :Rg -g '!tags' -g '*.rb' 
