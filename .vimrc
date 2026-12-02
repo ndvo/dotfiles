@@ -700,6 +700,7 @@ set synmaxcol=300
 
 " copia arquivo e linha atual
 nnoremap <leader>cfn :let @"=expand("%").":".line(".")."\n"<CR>
+nnoremap <leader>cfi :let @* = expand("%:p")<CR>
 
 
 function! DeleteHiddenBuffers()
