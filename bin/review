@@ -3,39 +3,46 @@
 use strict;
 use warnings;
 use File::Path qw(make_path);
+use feature 'say';
 
 # 1. Execute helper functions
 my $branch    = `branch`;
-my $pr_number = `prnumber`;
+
+my $main_branch = 'development';
 
 chomp($branch);
-chomp($pr_number);
 
 die "Error: Could not determine branch name.\n" unless $branch;
-die "Error: Could not determine PR number.\n"  unless $pr_number;
 
 # 2. Define directory paths
 my $reviews_folder = "/home/nelson/subscribe-ndvo/reviews/$branch";
 my $files_md       = "$reviews_folder/files.md";
 
-make_path($reviews_folder) unless -d $reviews_folder;
+sub changed_files {
+  chomp(my $pr_number = `prnumber`);
+  # When there is a PR already created
+  chomp(my @files = $pr_number ? `gh pr diff --name-only "$pr_number"` : `git diff --name-only "$main_branch"...HEAD`);
+  @files;
+}
 
-# 3. Get the fresh list of files from GitHub CLI
-my @fresh_files = `gh pr diff --name-only "$pr_number"`;
-chomp(@fresh_files);
-
-# 4. If the file doesn't exist, create it with a "# Review" section and exit
-if (! -e $files_md) {
+sub setup_review_file {
+  if (! -e $files_md) {
     open(my $fh, '>', $files_md) or die "Could not open '$files_md' for writing: $!";
-    print $fh "APPROVE\n\n"; # Convenient default status placeholder
+    print $fh "APPROVE\n\n";
     print $fh "# Review\n";
-    for my $file (sort @fresh_files) {
-        next if $file =~ /^\s*$/;
-        print $fh "- [ ] $file\n";
+    for my $file (sort @_) {
+      next if $file =~ /^\s*$/;
+      print $fh "- [ ] $file\n";
     }
     close($fh);
-    exit 0;
+  }
 }
+
+make_path($reviews_folder) unless -d $reviews_folder;
+my @fresh_files = changed_files();
+say "Detected changed files:\n" . join("\n", @fresh_files) . "\n";
+
+setup_review_file(@fresh_files);
 
 # 5. Process existing file structurally
 open(my $fh, '<', $files_md) or die "Could not open '$files_md' for reading: $!";
