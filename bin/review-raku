@@ -1,0 +1,126 @@
+#!/usr/bin/env raku
+#
+sub infix:<⇌(-)>($a, $b --> List)  { ($a (-) $b), ($b (-) $a) }
+sub cmd(*@args --> Str) { run(|@args, :out).out.slurp(:close).trim }
+
+proto sub infix:<~nl>(Str, Str --> Str) is assoc<left> {*}
+multi sub infix:<~nl>(Str $a, Str $b where { !($a & $b) || $a.ends-with("\n") }) { $a ~ $b }
+multi sub infix:<~nl>(Str $a, Str $b) { "$a\n$b" }
+
+
+class ChecklistItem {
+    has Str  $.path  is required;
+    has Bool $.done  is rw = False;
+    has Str  $.notes = '';
+
+    method Str(--> Str) {
+        my $box = $!done ?? 'x' !! ' ';
+        "- [$box] $!path\n$!notes";
+    }
+}
+
+grammar ReviewMarkdown {
+    token TOP {
+        <preamble>
+        <review-section>?
+        <footer-section>
+    }
+
+    token preamble {
+        [ <!before <review-header> | <checklist-item>> ^^ \N* \n ]*
+    }
+
+    token review-header {
+        ^^ '#'+ \h* :i 'Review' \h* \n
+    }
+
+    token review-section {
+        <review-header>?
+        [ <!before ^^ '#'+ \h*> [ <checklist-item> | <loose-line> ] ]*
+    }
+
+    token checklist-item {
+        ^^ '-' \h* '[' $<status>=<[ x ]> ']' \h* $<path>=(\N+) \n
+        $<notes>=( [ ^^ [ \h+ \N* | '-' \h+ <-[\[]> \N* | \h* ] \n ]* )
+    }
+
+    token loose-line {
+        ^^ \N* \n
+    }
+
+    token footer-section {
+        .*
+    }
+}
+
+class ReviewActions {
+    method TOP($/) {
+        make {
+            preamble => ~$<preamble>,
+            footer   => ~$<footer-section>,
+            items    => %(
+                do with $<review-section> {
+                    .<checklist-item>.map: -> $m {
+                        my $path = (~$m<path>).trim-trailing;
+                        $path => ChecklistItem.new(
+                            :$path,
+                            done  => (~$m<status> eq 'x'),
+                            notes => ~$m<notes>,
+                        );
+                    }
+                }
+            ),
+        };
+    }
+}
+
+
+sub MAIN(Str :$main-branch = 'development', Str :$base-dir = '/home/nelson/subscribe-ndvo/reviews') {
+    my ($branch, $pr-number) = await start(cmd('branch')), start(cmd('prnumber'));
+    die "Error: Could not determine branch name." unless $branch;
+
+    my $files-md = $base-dir.IO.add($branch).mkdir.add('files.md');
+
+    # Fetch fresh changed files
+    my @diff-cmd    = $pr-number ?? <gh pr diff --name-only> !! <git diff --name-only>;
+    my $diff-target = $pr-number || "$main-branch...HEAD";
+    my @fresh-files = cmd(|@diff-cmd, $diff-target).lines.grep(*.trim.chars);
+
+    say [~nl] "Detected changed files:", |@fresh-files, "\n";
+
+    # Parse existing file (or seed a blank template)
+    my $raw-content = $files-md.e ?? $files-md.slurp !! "APPROVE\n\n# Review\n";
+    my $parsed      = ReviewMarkdown.parse($raw-content, actions => ReviewActions.new).made
+        // die "Error: Could not parse existing '$files-md'.";
+
+    my %items = $parsed<items>;
+
+    my ($new-files, $stale-files) = @fresh-files ⇌(-) %items.keys;
+
+    # Add newly detected files
+    %items{$_} = ChecklistItem.new(path => $_) for $new-files.keys;
+
+    # Archive unchecked stale files (no longer in PR diff) into Untouched files
+    my @archived = gather for $stale-files.keys.sort -> $path {
+        take %items{$path}:delete unless %items{$path}.done;
+    }
+
+    my @active-items = %items.values.sort(*.path);
+
+    say "Review status: " ~ do given @active-items {
+        when !$_        { "No files to review." }
+        when .all.done  { "All {.elems} files reviewed! Ready to approve." }
+        when .none.done { "0/{.elems} files reviewed yet." }
+        default         { "{.grep(*.done).elems}/{.elems} files reviewed." }
+    }
+
+    my $footer = do given $parsed<footer> {
+        when !@archived { $_ }
+        default {
+            my $section = $_ ~~ / ^^ '#'+ \h* 'Untouched files' / ?? $_ !! ($_ ~nl "# Untouched files");
+            $section ~nl @archived.join;
+        }
+    }
+
+    $files-md.spurt: [~nl] $parsed<preamble>, "# Review", |@active-items, $footer;
+}
