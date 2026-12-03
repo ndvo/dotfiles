@@ -141,6 +141,7 @@ wait
 set_group framework
 package tpope/vim-rails &
 package vim-ruby/vim-ruby &
+package Raku/vim-raku.git
 wait
 ) &
 wait
